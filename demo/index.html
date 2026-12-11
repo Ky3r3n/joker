@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Always-On Ops Agent — démo</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --panel:#fff; --ink:#1b2430; --muted:#657085; --line:#e3e7ee;
+    --ok:#17794a; --ok-bg:#e6f4ec; --bad:#b3261e; --bad-bg:#fbeaea;
+    --warn:#8a5a00; --warn-bg:#fdf3dc; --info:#1f5fbf; --info-bg:#e8f0fc; --idle:#8a94a6;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{--bg:#12161c;--panel:#1a2029;--ink:#e6eaf0;--muted:#98a2b3;--line:#2a323e;
+      --ok:#5fd39a;--ok-bg:#16322a;--bad:#ff8a80;--bad-bg:#3a1d1d;--warn:#f2c35c;--warn-bg:#3a2f14;
+      --info:#7fb0ff;--info-bg:#18273f;--idle:#6b7587}
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+  header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 24px;
+    background:var(--panel);border-bottom:1px solid var(--line)}
+  header h1{margin:0;font-size:17px;font-weight:650}
+  header .sub{color:var(--muted);font-size:13px}
+  main{display:grid;grid-template-columns:280px 1fr;gap:20px;padding:20px 24px;max-width:1320px;margin:0 auto}
+  @media(max-width:860px){main{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px}
+  .card h2{margin:0;padding:12px 16px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;
+    color:var(--muted);border-bottom:1px solid var(--line);font-weight:600}
+  .pad{padding:14px 16px}
+  button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--panel);
+    color:var(--ink);padding:7px 12px}
+  button.primary{background:var(--info);color:#fff;border-color:var(--info)}
+  button:disabled{opacity:.55;cursor:default}
+  button:focus-visible,summary:focus-visible,.run:focus-visible{outline:2px solid var(--info);outline-offset:2px}
+  .runs{display:flex;flex-direction:column}
+  .run{padding:10px 16px;border-top:1px solid var(--line);cursor:pointer;background:none;border-left:0;border-right:0;
+    border-bottom:0;border-radius:0;text-align:left;width:100%}
+  .run:first-child{border-top:0}
+  .run[aria-current=true]{background:var(--info-bg)}
+  .run .id{font-family:var(--mono);font-size:12px;color:var(--muted)}
+  .badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap}
+  .b-ok{background:var(--ok-bg);color:var(--ok)} .b-bad{background:var(--bad-bg);color:var(--bad)}
+  .b-warn{background:var(--warn-bg);color:var(--warn)} .b-info{background:var(--info-bg);color:var(--info)}
+  .b-idle{background:var(--line);color:var(--muted)}
+  .pipe{display:flex;align-items:stretch;gap:0;overflow-x:auto;padding:14px 16px}
+  .node{flex:1;min-width:120px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+  .node .n{font-size:12px;color:var(--muted)} .node .t{font-weight:600;font-size:14px}
+  .node.done{border-color:var(--ok)} .node.fail{border-color:var(--bad)} .node.active{border-color:var(--info)}
+  .arrow{align-self:center;color:var(--muted);padding:0 6px}
+  .summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;padding:14px 16px}
+  .kpi .l{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .kpi .v{font-size:18px;font-weight:650}
+  .step{border-top:1px solid var(--line)}
+  .step:first-child{border-top:0}
+  .step>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 16px}
+  .step>summary::-webkit-details-marker{display:none}
+  .step>summary .name{font-weight:600} .step>summary .meta{color:var(--muted);font-size:13px;margin-left:auto}
+  .body{padding:2px 16px 16px}
+  .body h4{margin:14px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  .body p{margin:4px 0} .body ul,.body ol{margin:4px 0;padding-left:22px}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:600;font-size:12px}
+  code,pre{font-family:var(--mono);font-size:12.5px}
+  pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;overflow:auto;max-height:340px;margin:6px 0}
+  .bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;width:160px;display:inline-block;vertical-align:middle}
+  .bar i{display:block;height:100%;background:var(--ok)}
+  .empty{color:var(--muted);padding:28px 16px;text-align:center}
+  .res h3{margin:14px 0 4px;font-size:15px} .res h2.md{all:unset;display:block;font-weight:650;font-size:17px;margin:6px 0}
+  .log{max-height:160px}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  select,input{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Always-On Ops Agent</h1>
+    <div class="sub">Orchestrateur + 5 sous-agents : classer, diagnostiquer, corriger, valider la conformité, journaliser</div>
+  </div>
+  <div class="row">
+    <label class="sub" for="ticket">Ticket</label>
+    <input id="ticket" placeholder="auto (PROD-xxxx)" size="14" aria-label="Identifiant du ticket (optionnel)">
+    <button class="primary" id="start">Lancer un run</button>
+  </div>
+</header>
+<main>
+  <aside class="card" aria-label="Runs">
+    <h2>Runs</h2>
+    <div id="runs" class="runs"></div>
+  </aside>
+  <section id="detail" aria-live="polite"></section>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const AGENTS = [
+  ["classify","ticket-classifier","1 · Classifier"],
+  ["diagnose","diagnostician","2 · Diagnostician"],
+  ["propose","engineer","3 · Engineer"],
+  ["review","compliance-reviewer","4 · Compliance Reviewer"],
+  ["log","resolution-logger","5 · Logger"],
+];
+const statusBadge = (s) => ({
+  RESOLVED:["b-ok","Résolu"], ESCALATED:["b-warn","Escaladé"], FAILED:["b-bad","Échec"],
+  NO_ELIGIBLE_TICKET:["b-idle","Aucun ticket éligible"], RUNNING:["b-info","En cours"],
+}[s] || ["b-idle", s || "—"]);
+const badge = (cls, text) => `<span class="badge ${cls}">${esc(text)}</span>`;
+const list = (a, ordered) => !a || !a.length ? '<p class="sub">—</p>'
+  : `<${ordered?"ol":"ul"}>${a.map((x)=>`<li>${esc(typeof x==="string"?x:JSON.stringify(x))}</li>`).join("")}</${ordered?"ol":"ul"}>`;
+const dur = (ms) => ms == null ? "" : ms >= 1000 ? (ms/1000).toFixed(1)+" s" : ms+" ms";
+
+let selected = null, runs = [], openSteps = new Set(), lastSig = "";
+
+async function api(p, opt) { const r = await fetch(p, opt); return r.json(); }
+
+async function refresh() {
+  runs = await api("/api/runs");
+  if (!selected && runs.length) selected = runs[0].run_id;
+  $("#runs").innerHTML = runs.length ? runs.map((r) => {
+    const [c,t] = statusBadge(r.status);
+    return `<button class="run" data-id="${esc(r.run_id)}" aria-current="${r.run_id===selected}">
+      <div class="row">${badge(c,t)}<strong>${esc(r.ticket_id||"…")}</strong></div>
+      <div class="id">${esc(r.run_id)}</div></button>`;
+  }).join("") : '<div class="empty">Aucun run pour l’instant.<br>Cliquez sur « Lancer un run ».</div>';
+  document.querySelectorAll(".run").forEach((b) => b.onclick = () => { selected = b.dataset.id; lastSig=""; refresh(); });
+  if (selected) await showRun(selected);
+  else $("#detail").innerHTML = '<div class="card"><div class="empty">Sélectionnez ou lancez un run.</div></div>';
+  const st = await api("/api/status");
+  $("#start").disabled = !!st.running;
+  $("#start").textContent = st.running ? "Run en cours…" : "Lancer un run";
+}
+
+function stepOf(run, ev) { return (ev.file && run.steps[ev.file]) || ev; }
+
+function renderStep(run, ev, idx) {
+  const s = stepOf(run, ev), out = s.output, inp = s.input;
+  const agent = AGENTS.find((a) => a[0] === ev.step);
+  const title = agent ? agent[2] : (ev.step === "close" ? "Clôture du run" : ev.step);
+  let head = "", detail = "";
+  if (ev.step === "review") {
+    const ok = ev.verdict === "approved";
+    head = badge(ok ? "b-ok" : "b-bad", ok ? "Approuvé" : "Rejeté");
+    if (out && typeof out === "object") detail =
+      `<h4>Violations</h4>${violations(out.violations)}<h4>Changements requis</h4>${list(out.required_changes)}`
+      + (out.concerns && out.concerns.length ? `<h4>Remarques</h4>${list(out.concerns)}` : "")
+      + `<h4>Sections vérifiées</h4><p>${(out.checked||[]).map((c)=>`<code>${esc(c)}</code>`).join(" ") || "—"}</p>`;
+  } else if (ev.step === "propose" && out && typeof out === "object") {
+    head = badge(out.risk==="high"?"b-bad":out.risk==="medium"?"b-warn":"b-ok", "risque "+(out.risk||"?"));
+    detail = `<h4>Proposition</h4><p>${esc(out.proposal)}</p><h4>Étapes</h4>${list(out.steps,true)}<h4>Rollback</h4><p>${esc(out.rollback)}</p>`
+      + (out.addresses_objections && out.addresses_objections.length ? `<h4>Objections traitées</h4>${list(out.addresses_objections)}` : "");
+  } else if (ev.step === "diagnose" && out && typeof out === "object") {
+    const c = Number(out.confidence); const pct = isFinite(c) ? Math.round(c*100) : null;
+    head = badge("b-info", out.status || "diagnostic");
+    detail = `<h4>Diagnostic</h4><p>${esc(out.diagnosis)}</p><h4>Cause racine</h4><p>${esc(out.root_cause||"—")}</p>`
+      + (pct!=null ? `<h4>Confiance</h4><p><span class="bar"><i style="width:${pct}%"></i></span> ${pct} %</p>` : "")
+      + `<h4>Preuves</h4>${list(out.evidence)}`;
+  } else if (ev.step === "classify" && out && out.ranked) {
+    head = badge("b-info", "recommandé : "+(out.recommended_ticket_id||"aucun"));
+    detail = `<table><tr><th>#</th><th>Ticket</th><th>Priorité</th><th>Sévérité</th><th>Éligible</th><th>Justification</th></tr>`
+      + out.ranked.map((r)=>`<tr><td>${esc(r.rank)}</td><td><code>${esc(r.ticket_id)}</code></td><td>${esc(r.priority)}</td><td>${esc(r.severity)}</td><td>${r.eligible?"oui":"non"}</td><td>${esc(r.rationale)}</td></tr>`).join("")+`</table>`;
+  } else if (ev.step === "log" && out && typeof out === "object") {
+    head = badge(out.error ? "b-bad" : "b-ok", out.status || (out.error ? "erreur" : "écrit"));
+    detail = `<h4>Fichier de résolution</h4><p><code>${esc(out.resolution_file||"—")}</code></p><h4>Runbooks modifiés</h4>`
+      + ((out.runbooks_changed||[]).length ? list(out.runbooks_changed.map((r)=>`${r.file} (${r.change}) — ${r.reason}`)) : '<p class="sub">aucun</p>');
+  } else if (ev.step === "close") {
+    const [c,t] = statusBadge(ev.run_status); head = badge(c,t);
+  }
+  if (s.status && s.status !== "ok" && ev.step !== "close") head += " " + badge("b-bad", s.status);
+  const raw = ev.step === "close" ? "" :
+    `<h4>Entrée envoyée</h4><pre>${esc(JSON.stringify(inp, null, 2))}</pre><h4>Sortie reçue</h4><pre>${esc(typeof out==="string"?out:JSON.stringify(out, null, 2))}</pre>`;
+  const key = "s"+idx;
+  return `<details class="step" data-k="${key}" ${openSteps.has(key)?"open":""}>
+    <summary><span class="name">${esc(title)}${ev.attempt?` · essai ${esc(ev.attempt)}`:""}</span> ${head}
+      <span class="meta">${esc(ev.agent||"")} ${dur(s.duration_ms)}</span></summary>
+    <div class="body">${detail}<details><summary class="sub">Voir le JSON brut</summary>${raw}</details></div></details>`;
+}
+
+function violations(v) {
+  if (!v || !v.length) return '<p class="sub">aucune</p>';
+  return `<ul>${v.map((x)=>`<li><code>${esc(x.source)}</code> — ${esc(x.reason)}<br><span class="sub">étape : ${esc(x.step||"")}</span></li>`).join("")}</ul>`;
+}
+
+function md(text) {
+  const lines = String(text).split("\n"); let html = "", open = null; // open: "ul" | "ol" | "table" | null
+  const inline = (s) => esc(s).replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>");
+  const close = () => { if (open === "table") html += "</table>"; else if (open) html += `</${open}>`; open = null; };
+  const cells = (l) => l.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    if (/^\s*\|.*\|\s*$/.test(l)) {
+      if (/^\s*\|?[\s:|-]+\|[\s:|-]*$/.test(l) && /-/.test(l)) continue; // separator row
+      if (open !== "table") { close(); html += "<table>"; open = "table";
+        html += "<tr>" + cells(l).map((c) => `<th>${inline(c)}</th>`).join("") + "</tr>"; continue; }
+      html += "<tr>" + cells(l).map((c) => `<td>${inline(c)}</td>`).join("") + "</tr>"; continue;
+    }
+    const ul = /^\s*[-*]\s+(.*)/.exec(l), ol = /^\s*\d+[.)]\s+(.*)/.exec(l);
+    if (ul || ol) {
+      const kind = ul ? "ul" : "ol";
+      if (open !== kind) { close(); html += `<${kind}>`; open = kind; }
+      html += `<li>${inline((ul || ol)[1])}</li>`; continue;
+    }
+    close();
+    const h = /^(#{1,4})\s+(.*)/.exec(l);
+    if (h) html += h[1].length===1 ? `<h2 class="md">${inline(h[2])}</h2>` : `<h3>${inline(h[2])}</h3>`;
+    else if (l.trim()) html += `<p>${inline(l)}</p>`;
+  }
+  close();
+  return html;
+}
+
+async function showRun(id) {
+  const run = await api("/api/runs/" + encodeURIComponent(id));
+  if (run.error) { $("#detail").innerHTML = '<div class="card"><div class="empty">Run introuvable.</div></div>'; return; }
+  const sig = JSON.stringify([run.events.length, !!run.resolution, Object.keys(run.steps).length]);
+  const detailEl = $("#detail");
+  if (sig === lastSig) return; lastSig = sig;
+  document.querySelectorAll(".step").forEach((d) => { if (d.open) openSteps.add(d.dataset.k); else openSteps.delete(d.dataset.k); });
+
+  const evs = run.events;
+  const close = evs.find((e) => e.step === "close");
+  const status = close ? close.run_status : "RUNNING";
+  const [bc, bt] = statusBadge(status);
+  const reviews = evs.filter((e) => e.step === "review");
+  const verdicts = reviews.map((e) => e.verdict === "approved" ? "approuvé" : "rejeté");
+  const cls = run.steps && Object.values(run.steps).find((s) => s.step === "classify");
+  const top = cls && cls.output && cls.output.ranked && cls.output.ranked.find((r) => r.ticket_id === run.ticket_id);
+
+  const done = new Set(evs.map((e) => e.step));
+  const lastStep = evs.length ? evs[evs.length-1].step : null;
+  const pipe = AGENTS.map((a, i) => {
+    const seen = done.has(a[0]);
+    const failed = evs.some((e) => e.step===a[0] && e.status && e.status!=="ok");
+    const active = !close && ((lastStep===a[0]) || (!seen && done.has(AGENTS[i-1]?.[0]) ));
+    const cl = failed ? "fail" : seen && !active ? "done" : active ? "active" : "";
+    return `<div class="node ${cl}"><div class="n">Agent ${i+1}</div><div class="t">${esc(a[2].split("· ")[1])}</div></div>`;
+  }).join('<span class="arrow" aria-hidden="true">→</span>');
+
+  detailEl.innerHTML = `
+    <div class="card" style="margin-bottom:16px">
+      <h2>Run <span style="text-transform:none;font-family:var(--mono)">${esc(run.run_id)}</span></h2>
+      <div class="pipe" role="list" aria-label="Pipeline">${pipe}</div>
+      <div class="summary">
+        <div class="kpi"><div class="l">Statut</div><div class="v">${badge(bc,bt)}</div></div>
+        <div class="kpi"><div class="l">Ticket</div><div class="v">${esc(run.ticket_id||"—")}</div></div>
+        <div class="kpi"><div class="l">Priorité / sévérité</div><div class="v">${top?esc(top.priority+" / "+top.severity):"—"}</div></div>
+        <div class="kpi"><div class="l">Essais</div><div class="v">${reviews.length}${verdicts.length?` <span class="sub" style="font-size:13px;font-weight:400">(${verdicts.join(" → ")})</span>`:""}</div></div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:16px"><h2>Déroulé</h2>
+      ${evs.length ? evs.map((e,i)=>renderStep(run,e,i)).join("") : '<div class="empty">En attente du premier événement…</div>'}
+    </div>
+    ${run.resolution ? `<div class="card res"><h2>Résolution écrite — resolutions/${esc(run.ticket_id)}.md</h2><div class="pad">${md(run.resolution)}</div></div>` : ""}
+    <div id="joblog"></div>`;
+}
+
+async function pollJob() {
+  const st = await api("/api/status");
+  const el = $("#joblog");
+  if (el && st.tail && st.tail.length) el.innerHTML =
+    `<div class="card" style="margin-top:16px"><h2>Sortie de l’orchestrateur ${st.running?"(en cours)":"(terminé, code "+esc(st.code)+")"}</h2><div class="pad"><pre class="log">${esc(st.tail.join("\n"))}</pre></div></div>`;
+}
+
+$("#start").onclick = async () => {
+  const t = $("#ticket").value.trim();
+  const r = await api("/api/start", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify(t?{ticket:t}:{}) });
+  if (r.error) alert(r.error); else { selected = null; lastSig = ""; }
+  refresh();
+};
+
+refresh(); setInterval(async () => { await refresh(); await pollJob(); }, 2000);
+</script>
+</body>
+</html>

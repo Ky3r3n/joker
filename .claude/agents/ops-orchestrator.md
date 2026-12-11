@@ -177,6 +177,8 @@ Every subagent call produces one trace event. Write it immediately after the cal
      "error": null }
    ```
 
+   - `input` is the exact JSON you sent, in full. Never replace it with a summary or a description such as "full output of 02-diagnostician.json": copy the whole object, however long. A trace that cannot be replayed is a failed trace.
+   - `started_at` always comes from a `date -u` call made right before that call (for the `close` event, right before writing it). Never estimate a time.
    - `attempt`: the loop counter for `propose` and `review`, otherwise `null`.
    - `verdict`: the reviewer's verdict on `review` events.
    - `run_status`: `RESOLVED` / `ESCALATED` on `log`; the final status on `close`.
