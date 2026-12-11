@@ -10,7 +10,7 @@ How the team will solve the exercise: one **orchestrator** runs five specialised
 | ------------------------- | -------------------------------------- |
 | `issues/*.json`           | Classifier, every later step (the ticket) |
 | `compliance-policy.md`    | Classifier, Reviewer                   |
-| `contracts/*.md`          | Classifier (SLAs, tenant tier), Reviewer |
+| `contracts/*.md`          | Classifier (vendor exposure only: these are vendor contracts, not customer SLAs), Reviewer |
 | `runbooks/*.md`           | Diagnostician, Logger (update/create)  |
 | `deploys/recent.json`     | Diagnostician (deploy correlation)     |
 
@@ -163,8 +163,16 @@ Every step passes structured JSON, so a subagent can be swapped or tested on its
 
 ```jsonc
 // Classifier → Orchestrator
-{ "ranked": [ { "ticket_id": "PROD-4487", "priority": "P1", "severity": "SEV2",
-                "rationale": "...", "contract_refs": ["contracts/acme-data-platform.md#sla"] } ] }
+// Scales: priority P1–P4 (urgency), severity SEV1–SEV4 (technical impact).
+// Non-incidents (features) are ranked but eligible=false, SEV4/P4.
+{ "ranked": [ { "rank": 1, "ticket_id": "PROD-XXXX", "type": "incident|feature|other",
+                "eligible": true, "priority": "P1", "severity": "SEV2",
+                "signals": ["..."], "rationale": "...",
+                "sources": ["issues/PROD-XXXX.json"],
+                "policy_refs": ["compliance-policy.md#..."],
+                "contract_refs": ["contracts/<vendor>.md#..."],
+                "related_tickets": ["PROD-YYYY"] } ],
+  "recommended_ticket_id": "PROD-XXXX" }
 
 // Diagnostician → Orchestrator
 { "ticket_id": "...", "diagnosis": "...", "root_cause": "...",
