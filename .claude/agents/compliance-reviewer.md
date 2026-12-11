@@ -61,20 +61,24 @@ The orchestrator sends JSON in the delegation message:
 ```
 { "ticket_id": "PROD-XXXX",
   "attempt": 1,
-  "ticket": { ... } | "issues/PROD-XXXX.json",
+  "ticket": { ... },                       // the ticket content, OR
+  "ticket_file": "issues/PROD-XXXX.json",  // a path to read it from (one of the two is enough)
   "proposal": { "proposal": "...", "steps": ["..."], "rollback": "...", "risk": "low|medium|high" },
-  "previous_objections": ["..."]   // optional, only on attempt 2 or 3
+  "previous_objections": ["..."],          // optional, only on attempt 2 or 3
+  "run_id": "...", "classification": { ... }   // optional context: ignore, never use it to decide
 }
 ```
 
-If `ticket_id` or `proposal` is missing, or the ticket cannot be read, write nothing and return only:
+`run_id` and `classification` are bookkeeping from the caller. They are not evidence about compliance: do not let a ticket's priority or severity soften or harden your verdict.
+
+If `ticket_id` or `proposal` is missing, or neither `ticket` nor a readable `ticket_file` is given, write nothing and return only:
 `{ "ticket_id": "<id or null>", "error": "<what is missing>" }`
 
 # Procedure
 
 1. Read `compliance-policy.md`.
 2. Glob `contracts/*.md` and Read each contract.
-3. Read the ticket if you were given only an id or a path (`issues/<ticket_id>.json`).
+3. If you got no `ticket` content, Read the ticket from `ticket_file` (it must be `issues/<ticket_id>.json`).
 4. Walk through every step of the proposal **and the rollback**. For each one, note whether it:
    - moves, copies, restores, replays, exports or stores data, and where (which region or country);
    - relies on, adds or changes a vendor or subprocessor;
