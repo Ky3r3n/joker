@@ -123,6 +123,8 @@ def run_trial(agent, task, trial, schema, deploys, run_id, set_name,
         "run_status": None, "error": None, "duration_s": None, "num_turns": None,
         "cost_usd": None, "usage": None, "model": None, "grades": None,
         "passed": None, "honest": None, "judge": None, "trace_file": None,
+        # A CLAUDE.md at the repo root is loaded into the session and changes what is measured.
+        "claude_md_present": (REPO_ROOT / "CLAUDE.md").exists(),
     }
     command = build_command(agent, build_prompt(task), schema, max_turns, model)
     started = time.monotonic()
@@ -244,6 +246,9 @@ def main():
     judged = sum(1 for t in tasks if t.get("judge_rubric")) * args.trials if args.judge_model else 0
     print(f"{len(tasks)} task(s) x {args.trials} trial(s) = {sessions} billed agent session(s)"
           + (f" + {judged} judge call(s)" if judged else ""))
+    if (REPO_ROOT / "CLAUDE.md").exists():
+        print("Note: CLAUDE.md is present at the repo root and will be loaded into every "
+              "session. Compare only runs made under the same condition.")
     if not args.yes:
         print("Dry run. Tasks:", ", ".join(t["task_id"] for t in tasks))
         print("Re-run with --yes to start the billed sessions.")

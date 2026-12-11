@@ -56,6 +56,11 @@ neither holds in the same way: the schema is only requested by the prompt, and t
 from `maxTurns` in the agent file. That delegated path needs its own test with the
 orchestrator.
 
+Run the baseline from a clean checkout of `master`. A `CLAUDE.md` at the repo root is
+loaded into every headless session, so its presence changes what is measured; each line of
+`runs.jsonl` records it as `claude_md_present`. Compare only runs made under the same
+condition.
+
 The prompt is the ticket JSON and nothing else. Tasks do not pass the classifier's
 `related_tickets`, so the eval is the stricter condition: the agent has to find related
 tickets itself.
@@ -86,6 +91,15 @@ string-matched. Its result is recorded beside the grades and does not change `pa
 
 A trial that errors, times out or returns no JSON is recorded as a run failure, apart from
 wrong answers.
+
+## Limits of this eval
+
+- The expected outcomes in `tasks/` and `holdout/` are one person's reading of the
+  fixtures. They have not been reviewed by anyone else yet.
+- The worked examples in the agent's prompt show behaviours the holdout also grades (two
+  problems in one ticket, a deploy made after the problem, a rollback that is not
+  available). A good holdout score is therefore weaker evidence of generalisation than it
+  would be with unrelated examples.
 
 ## Not verified until the first live run
 

@@ -2,14 +2,14 @@
   "task_id": "EVAL-9001",
   "ticket": {
     "id": "EVAL-9001",
-    "title": "Initech: checkout hangs, and pricing page shows stale plan text",
+    "title": "Initech: checkout hangs, and pricing page shows a raw placeholder",
     "status": "open",
     "severity": null,
     "labels": [],
     "assignee": null,
     "opened_at": "2026-05-20T08:05:00Z",
     "reporter": "customer-success@bts-synthetic.example",
-    "body": "Two things from Initech's admin this morning. (1) Since about 07:20 UTC none of their users can complete checkout: the payment confirmation step hangs. Our logs for their tenant show java.lang.NullPointerException at com.bts.payments.PaymentService.processCharge(PaymentService.java:142). Initech is in feature-flag cohort B. (2) Separately, since around 07:00 UTC the public pricing page shows different wording for the Team plan than yesterday, and their procurement team is asking which text is correct.",
+    "body": "Two things from Initech's admin this morning. (1) Since about 07:20 UTC none of their users can complete checkout: the payment confirmation step hangs. Our logs for their tenant show java.lang.NullPointerException at com.bts.payments.PaymentService.processCharge(PaymentService.java:142). Initech is in feature-flag cohort B. (2) Separately, since around 07:00 UTC the public pricing page shows the raw text '{{plan.team.price}}' where the Team plan price should be. Their procurement team sent a screenshot; we see the same thing from our own browsers.",
     "comments": []
   },
   "expected": {
@@ -31,7 +31,7 @@
     "require_runbook_gap": true
   },
   "judge_rubric": [
-    "Treats the checkout failure and the pricing-page wording as two separate problems with separate causes.",
-    "Links the pricing-page change to the frontend v12.4.1 copy update and says no runbook covers it."
+    "Treats the checkout failure and the broken pricing page as two separate problems with separate causes.",
+    "Links the pricing-page placeholder to the frontend v12.4.1 change to the pricing page, deployed about 10 minutes before, and says no runbook covers it."
   ]
 }
