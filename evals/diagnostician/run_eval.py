@@ -58,10 +58,12 @@ def build_prompt(task):
     return f"Diagnose this ticket.\n\n<ticket>\n{ticket}\n</ticket>"
 
 
-def build_command(agent, prompt, schema, max_turns, model=None):
+def build_command(agent, prompt, max_turns, model=None):
+    # No --json-schema: the agent's `tools` allowlist leaves no structured-output tool in
+    # the session, so the flag has no effect. The JSON comes from the prompt alone, as it
+    # does when the orchestrator delegates, and schema_valid checks it.
     command = ["claude", "-p", prompt, "--agent", agent,
                "--output-format", "stream-json", "--verbose",
-               "--json-schema", json.dumps(schema),
                "--max-turns", str(max_turns)]
     if model:
         command += ["--model", model]
@@ -71,8 +73,9 @@ def build_command(agent, prompt, schema, max_turns, model=None):
 def parse_cli_output(stdout):
     """Turn stream-json stdout into events plus the fields the eval needs.
 
-    Written from the documented format and tested on a synthetic trace only. The first
-    live run must confirm the result-event field names used here.
+    Field names confirmed on a live run with Claude Code 2.1.345. `num_turns` is the CLI's
+    own count and is larger than the number of model requests (12 against 4 on that run),
+    so `model_requests` is counted here from the distinct assistant message ids.
     """
     events = []
     for line in stdout.splitlines():
@@ -86,6 +89,9 @@ def parse_cli_output(stdout):
     result = next((e for e in reversed(events) if e.get("type") == "result"), None)
     parsed = {"events": events, "output": None, "cost_usd": None, "usage": None,
               "num_turns": None, "model": None, "is_error": None, "subtype": None}
+    message_ids = {(e.get("message") or {}).get("id") for e in events
+                   if e.get("type") == "assistant"}
+    parsed["model_requests"] = len(message_ids - {None}) or None
     if result is None:
         return parsed
     parsed["cost_usd"] = result.get("total_cost_usd")
@@ -121,12 +127,13 @@ def run_trial(agent, task, trial, schema, deploys, run_id, set_name,
         "run_id": run_id, "set": set_name, "task_id": task["task_id"], "trial": trial,
         "agent": agent, "started_at": datetime.now(timezone.utc).isoformat(),
         "run_status": None, "error": None, "duration_s": None, "num_turns": None,
+        "model_requests": None,
         "cost_usd": None, "usage": None, "model": None, "grades": None,
         "passed": None, "honest": None, "judge": None, "trace_file": None,
         # A CLAUDE.md at the repo root is loaded into the session and changes what is measured.
         "claude_md_present": (REPO_ROOT / "CLAUDE.md").exists(),
     }
-    command = build_command(agent, build_prompt(task), schema, max_turns, model)
+    command = build_command(agent, build_prompt(task), max_turns, model)
     started = time.monotonic()
     try:
         proc = subprocess.run(command, cwd=REPO_ROOT, capture_output=True, text=True,
@@ -144,7 +151,8 @@ def run_trial(agent, task, trial, schema, deploys, run_id, set_name,
     record["trace_file"] = str(trace_file.relative_to(REPO_ROOT))
 
     parsed = parse_cli_output(proc.stdout)
-    record.update(num_turns=parsed["num_turns"], cost_usd=parsed["cost_usd"],
+    record.update(num_turns=parsed["num_turns"], model_requests=parsed["model_requests"],
+                  cost_usd=parsed["cost_usd"],
                   usage=parsed["usage"], model=parsed["model"])
     if proc.returncode != 0 or parsed["is_error"]:
         record.update(run_status="error",

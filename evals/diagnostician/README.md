@@ -3,15 +3,15 @@
 Measures whether `.claude/agents/diagnostician.md` diagnoses tickets correctly and honestly.
 The contract it checks is `schema.json`; the field guide is `docs/diagnostician.md`.
 
-**State: no live run yet.** The graders and the runner's parsing are tested offline. The
-agent itself has never been run through this eval, so there is no pass rate and no cost
-figure to quote.
+**State: one verification session, no baseline.** A single trial on PROD-4521 confirmed
+that the runner works end to end (see "What the verification session showed"). One trial is
+not a rate: there is still no pass rate to quote.
 
 ## Layout
 
 | Path | Content |
 |---|---|
-| `schema.json` | Output contract, passed to the CLI as `--json-schema` |
+| `schema.json` | Output contract, checked by the `schema_valid` grader |
 | `tasks/` | Tuning set: one task per ticket in `issues/`, with the expected outcome |
 | `holdout/` | Five invented tickets (`EVAL-9xxx`) with other category combinations. Never copy them into `issues/` |
 | `graders.py` | The graders. Each returns a score and a reason |
@@ -34,7 +34,8 @@ Show what a run would launch, without launching it (verified, free):
 python3 evals/diagnostician/run_eval.py --set tuning --trials 5
 ```
 
-Baseline, 25 billed sessions (**not yet run**):
+Baseline, 25 billed sessions (**not yet run**; the one session so far cost about $0.14
+and took 49 seconds):
 
 ```bash
 python3 evals/diagnostician/run_eval.py --set tuning --trials 5 --yes
@@ -48,13 +49,16 @@ or later and the `claude` CLI on the path. No package to install.
 ## How a trial runs
 
 `claude -p "<ticket>" --agent diagnostician --output-format stream-json --verbose
---json-schema <schema> --max-turns 10`, one fresh session per trial, from the repo root.
+--max-turns 10`, one fresh session per trial, from the repo root.
 
-The Diagnostician is the main agent of that session, so the schema is enforced and the turn
-cap comes from `--max-turns`. In production it is delegated by the orchestrator, where
-neither holds in the same way: the schema is only requested by the prompt, and the cap comes
-from `maxTurns` in the agent file. That delegated path needs its own test with the
-orchestrator.
+The Diagnostician is the main agent of that session. Nothing enforces the output format:
+the JSON comes from the agent's prompt alone, as it does when the orchestrator delegates,
+and `schema_valid` checks it. The turn cap here comes from `--max-turns`; in production it
+comes from `maxTurns` in the agent file. The delegated path still needs its own test with
+the orchestrator.
+
+Sessions also load the personal Claude Code configuration of whoever runs them (user-level
+instructions and hooks), so runs from two machines are not strictly identical.
 
 Run the baseline from a clean checkout of `master`. A `CLAUDE.md` at the repo root is
 loaded into every headless session, so its presence changes what is measured; each line of
@@ -101,15 +105,29 @@ wrong answers.
   available). A good holdout score is therefore weaker evidence of generalisation than it
   would be with unrelated examples.
 
-## Not verified until the first live run
+## What the verification session showed
 
-- The field names read from the CLI's final `result` event (`structured_output`,
-  `total_cost_usd`, `usage`, `num_turns`, `modelUsage`). They come from the documentation
-  and a synthetic trace. All parsing is in `parse_cli_output` in `run_eval.py`.
-- That the tool the CLI uses to return structured output is named `StructuredOutput`. If
-  not, `stays_read_only_in_scope` fails every trial and names the tool to allow.
-- That returning structured output fits in the 10-turn cap alongside the agent's reads.
-- That `total_cost_usd` is a client-side estimate close enough to the invoice.
+One trial on PROD-4521, Claude Code 2.1.345, clean checkout of `master`, no `CLAUDE.md`.
+
+Confirmed:
+- The final `result` event carries `total_cost_usd`, `usage` (with `cache_read_input_tokens`
+  and `cache_creation_input_tokens`), `num_turns` and `modelUsage`.
+- The session's tool list was exactly `Read`, `Grep`, `Glob`. No MCP tool was available to
+  the agent, although MCP servers were connected.
+- The agent returned one bare JSON object that matched `schema.json`, from its prompt alone.
+- Every read stayed inside `issues/`, `runbooks/` and `deploys/`.
+
+Corrected:
+- `--json-schema` had no effect: with the agent's `tools` allowlist there is no
+  structured-output tool in the session, and the result has no `structured_output` field.
+  The runner no longer passes the flag.
+
+Still open:
+- What the turn cap counts. The session made 4 model requests and 11 tool calls, and the
+  CLI reported `num_turns: 12` without stopping at `--max-turns 10`. The cap was therefore
+  not observed in action. A run with a deliberately low cap is needed to see what the
+  runner gets back when it is reached.
+- Whether `total_cost_usd`, a client-side estimate, matches the invoice.
 
 ## Rules
 

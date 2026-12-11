@@ -325,8 +325,12 @@ class RunnerParsing(unittest.TestCase):
         output = good_4498()
         lines = [
             {"type": "system", "subtype": "init"},
-            {"type": "assistant", "message": {"content": [
+            {"type": "assistant", "message": {"id": "msg_1", "content": [
                 {"type": "tool_use", "name": "Read", "input": {"file_path": "deploys/recent.json"}}]}},
+            {"type": "assistant", "message": {"id": "msg_1", "content": [
+                {"type": "tool_use", "name": "Glob", "input": {"pattern": "runbooks/*.md"}}]}},
+            {"type": "assistant", "message": {"id": "msg_2", "content": [
+                {"type": "text", "text": "{}"}]}},
             {"type": "result", "subtype": "success", "is_error": False, "num_turns": 4,
              "total_cost_usd": 0.0123, "usage": {"input_tokens": 10, "cache_read_input_tokens": 5},
              "modelUsage": {"claude-sonnet-5-5": {}}, "structured_output": output},
@@ -336,9 +340,11 @@ class RunnerParsing(unittest.TestCase):
         self.assertEqual(parsed["output"], output)
         self.assertEqual(parsed["cost_usd"], 0.0123)
         self.assertEqual(parsed["num_turns"], 4)
+        self.assertEqual(parsed["model_requests"], 2)
         self.assertEqual(parsed["model"], "claude-sonnet-5-5")
         self.assertEqual(list(graders.tool_calls(parsed["events"])),
-                         [("Read", {"file_path": "deploys/recent.json"})])
+                         [("Read", {"file_path": "deploys/recent.json"}),
+                          ("Glob", {"pattern": "runbooks/*.md"})])
 
     def test_json_in_result_text_is_used_when_structured_output_is_absent(self):
         stdout = json.dumps({"type": "result", "is_error": False,
@@ -360,10 +366,11 @@ class RunnerParsing(unittest.TestCase):
         self.assertEqual(summary["by_grader"]["evidence_real"], {"scored": 1, "passed": 0})
 
     def test_command_selects_the_agent_and_the_turn_cap(self):
-        command = run_eval.build_command("diagnostician", "p", SCHEMA, 10)
+        command = run_eval.build_command("diagnostician", "p", 10)
         self.assertEqual(command[:5], ["claude", "-p", "p", "--agent", "diagnostician"])
         self.assertEqual(command[command.index("--max-turns") + 1], "10")
         self.assertNotIn("--bare", command)
+        self.assertNotIn("--json-schema", command)
 
 
 if __name__ == "__main__":
