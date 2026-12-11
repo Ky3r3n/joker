@@ -188,10 +188,20 @@ Every step passes structured JSON, so a subagent can be swapped or tested on its
   "violations": [ { "source": "compliance-policy.md#...", "reason": "..." } ],
   "required_changes": ["..."] }
 
+// Orchestrator → Logger (full run context)
+{ "run_id": "...", "ticket_id": "...", "status": "RESOLVED|ESCALATED",
+  "classification": { /* classifier's ranked entry for this ticket */ },
+  "diagnosis": { /* Diagnostician output */ },
+  "attempts": [ { "attempt": 1, "proposal": { /* Engineer output */ },
+                  "review": { /* Reviewer output */ } } ],
+  "final_proposal_attempt": 1 }
+
 // Logger → Orchestrator
+// On invalid input the logger writes nothing and returns { "ticket_id": ..., "error": "..." }.
 { "ticket_id": "...", "status": "RESOLVED|ESCALATED",
   "resolution_file": "resolutions/PROD-4487.md",
-  "runbooks_changed": [ { "file": "runbooks/...", "change": "updated|created" } ] }
+  "runbooks_changed": [ { "file": "runbooks/...", "change": "updated|created",
+                          "reason": "..." } ] }
 ```
 
 ---
