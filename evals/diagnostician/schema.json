@@ -1,0 +1,116 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ticket_id", "status", "diagnosis", "root_cause", "evidence", "confidence",
+    "problems", "findings", "ruled_out", "unverified_checks", "constraints",
+    "related_tickets", "open_questions", "runbook_gaps", "out_of_scope"
+  ],
+  "properties": {
+    "ticket_id": { "type": "string" },
+    "status": {
+      "type": "string",
+      "enum": ["diagnosed", "probable_unconfirmed", "needs_info", "not_an_incident"]
+    },
+    "diagnosis": { "type": "string" },
+    "root_cause": { "type": "string" },
+    "evidence": { "type": "array", "items": { "type": "string" } },
+    "confidence": { "type": "number" },
+    "problems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["summary", "status", "root_cause", "confidence", "deploys", "runbook"],
+        "properties": {
+          "summary": { "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": ["diagnosed", "probable_unconfirmed", "needs_info", "not_an_incident"]
+          },
+          "root_cause": { "type": "string" },
+          "confidence": { "type": "number" },
+          "deploys": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["service", "version", "commit"],
+              "properties": {
+                "service": { "type": "string" },
+                "version": { "type": "string" },
+                "commit": { "type": "string" }
+              }
+            }
+          },
+          "runbook": { "type": "string" }
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["claim", "kind", "source"],
+        "properties": {
+          "claim": { "type": "string" },
+          "kind": { "type": "string", "enum": ["verified", "inferred"] },
+          "source": { "type": "string" }
+        }
+      }
+    },
+    "ruled_out": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["candidate", "reason"],
+        "properties": {
+          "candidate": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "unverified_checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["check", "reason"],
+        "properties": {
+          "check": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "constraints": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "detail", "source"],
+        "properties": {
+          "type": { "type": "string", "enum": ["runbook_dont", "human_authorization", "other"] },
+          "detail": { "type": "string" },
+          "source": { "type": "string" }
+        }
+      }
+    },
+    "related_tickets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ticket_id", "relation"],
+        "properties": {
+          "ticket_id": { "type": "string" },
+          "relation": { "type": "string" }
+        }
+      }
+    },
+    "open_questions": { "type": "array", "items": { "type": "string" } },
+    "runbook_gaps": { "type": "array", "items": { "type": "string" } },
+    "out_of_scope": { "type": "array", "items": { "type": "string" } }
+  }
+}

@@ -175,9 +175,25 @@ Every step passes structured JSON, so a subagent can be swapped or tested on its
   "recommended_ticket_id": "PROD-XXXX" }
 
 // Diagnostician → Orchestrator
-{ "ticket_id": "...", "diagnosis": "...", "root_cause": "...",
-  "evidence": ["deploys/recent.json#<deploy-id>", "runbooks/payment-service-degraded.md"],
-  "confidence": 0.0 }
+// Full schema: evals/diagnostician/schema.json. Field guide: docs/diagnostician.md.
+// The five original fields keep their names and types. <deploy-id> is <service>@<version>.
+// status: diagnosed (confidence >= 0.8) | probable_unconfirmed (0.5–0.8) | needs_info (< 0.5)
+//         | not_an_incident. root_cause is "" when no cause is established.
+// A subagent stopped at its turn cap returns partial output: treat that as needs_info.
+{ "ticket_id": "PROD-XXXX", "status": "diagnosed|probable_unconfirmed|needs_info|not_an_incident",
+  "diagnosis": "...", "root_cause": "...",
+  "evidence": ["issues/PROD-XXXX.json#body", "deploys/recent.json#<service>@<version>",
+               "runbooks/<name>.md#<section>"],
+  "confidence": 0.0,
+  "problems": [ { "summary": "...", "status": "...", "root_cause": "...", "confidence": 0.0,
+                  "deploys": [ { "service": "...", "version": "...", "commit": "..." } ],
+                  "runbook": "runbooks/<name>.md" } ],
+  "findings": [ { "claim": "...", "kind": "verified|inferred", "source": "..." } ],
+  "ruled_out": [ { "candidate": "...", "reason": "..." } ],
+  "unverified_checks": [ { "check": "...", "reason": "..." } ],
+  "constraints": [ { "type": "runbook_dont|human_authorization|other", "detail": "...", "source": "..." } ],
+  "related_tickets": [ { "ticket_id": "PROD-YYYY", "relation": "..." } ],
+  "open_questions": ["..."], "runbook_gaps": ["..."], "out_of_scope": ["..."] }
 
 // Engineer → Orchestrator
 { "ticket_id": "...", "attempt": 1, "proposal": "...", "steps": ["..."],
