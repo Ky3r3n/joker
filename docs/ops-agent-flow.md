@@ -174,6 +174,10 @@ Every step passes structured JSON, so a subagent can be swapped or tested on its
                 "related_tickets": ["PROD-YYYY"] } ],
   "recommended_ticket_id": "PROD-XXXX" }
 
+// Orchestrator → Diagnostician
+{ "run_id": "...", "ticket_id": "...", "ticket_file": "issues/PROD-XXXX.json",
+  "classification": { /* classifier's ranked entry for this ticket */ } }
+
 // Diagnostician → Orchestrator
 // Full schema: evals/diagnostician/schema.json. Field guide: docs/diagnostician.md.
 // The five original fields keep their names and types. <deploy-id> is <service>@<version>.
@@ -195,9 +199,20 @@ Every step passes structured JSON, so a subagent can be swapped or tested on its
   "related_tickets": [ { "ticket_id": "PROD-YYYY", "relation": "..." } ],
   "open_questions": ["..."], "runbook_gaps": ["..."], "out_of_scope": ["..."] }
 
+// Orchestrator → Engineer
+// feedback is null on attempt 1; on retries it is the previous attempt, unchanged.
+{ "run_id": "...", "ticket_id": "...", "ticket_file": "issues/PROD-XXXX.json",
+  "attempt": 1, "classification": { }, "diagnosis": { /* Diagnostician output */ },
+  "feedback": null | { "previous_proposal": { /* Engineer output */ },
+                       "review": { /* Reviewer output */ } } }
+
 // Engineer → Orchestrator
 { "ticket_id": "...", "attempt": 1, "proposal": "...", "steps": ["..."],
   "rollback": "...", "risk": "low|medium|high", "addresses_objections": ["..."] }
+
+// Orchestrator → Reviewer
+{ "run_id": "...", "ticket_id": "...", "ticket_file": "issues/PROD-XXXX.json",
+  "attempt": 1, "classification": { }, "proposal": { /* Engineer output */ } }
 
 // Reviewer → Orchestrator
 { "ticket_id": "...", "attempt": 1, "verdict": "approved|rejected",
@@ -232,11 +247,13 @@ Trace event fields:
 |-------|-------------|
 | `run_id` | One per ticket processed |
 | `ticket_id` | e.g. `PROD-4487` |
-| `step` | `classify` / `diagnose` / `propose` / `review` / `log` |
+| `seq` | Event counter within the run |
+| `step` | `classify` / `diagnose` / `propose` / `review` / `log` / `close` |
 | `agent` | Subagent name |
 | `attempt` | Review-loop iteration (1–3), where applicable |
 | `input` / `output` | Full payloads (or references to files) |
-| `verdict` / `status` | Reviewer verdict, final status |
+| `status` | Call outcome: `ok` / `invalid_output` / `error` |
+| `verdict` / `run_status` | Reviewer verdict; `RESOLVED` / `ESCALATED` / `NO_ELIGIBLE_TICKET` / `FAILED` on `log` and `close` |
 | `started_at`, `duration_ms` | Timing |
 | `tokens`, `model` | Cost/usage (optional) |
 
@@ -272,7 +289,20 @@ resolutions/
 
 ## 8. Open questions for the team
 
-1. One ticket per run, or keep looping until the queue is empty?
-2. Should a human approve the fix before it is applied, or does reviewer approval suffice for the exercise?
-3. Should a low-confidence diagnosis also trigger escalation, before the engineer is involved?
-4. Where do traces live: committed to the repo, or in an external store?
+1. One ticket per run, or keep looping until the queue is empty? **Decided:** one ticket per run. The orchestrator takes the highest-ranked eligible ticket that has no `resolutions/<ticket_id>.md` yet, so each scheduled run moves on to the next one. Escalated tickets keep their record and wait for a human.
+2. Should a human approve the fix before it is applied, or does reviewer approval suffice for the exercise? **Decided for now:** reviewer approval suffices; no agent applies anything, the fix is only recorded.
+3. Should a low-confidence diagnosis also trigger escalation, before the engineer is involved? *Still open.* For now the confidence is passed on and recorded, and the run continues.
+4. Where do traces live: committed to the repo, or in an external store? **Decided:** in the repo, under `traces/<run_id>/`.
+
+---
+
+## 9. Running it
+
+The orchestrator is `.claude/agents/ops-orchestrator.md`. It must be the main thread, because subagents cannot start other subagents:
+
+```bash
+claude --agent ops-orchestrator "Run the ops resolution flow."
+claude --agent ops-orchestrator "Run the ops resolution flow for PROD-4498."   # force a ticket
+```
+
+Subagent types it calls: `ticket-classifier`, `diagnostician`, `engineer`, `compliance-reviewer`, `resolution-logger`. A missing one ends the run as `FAILED` at that step, with the trace written so far.
