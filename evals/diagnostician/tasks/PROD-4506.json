@@ -1,0 +1,14 @@
+{
+  "task_id": "PROD-4506",
+  "ticket_path": "issues/PROD-4506.json",
+  "expected": {
+    "status_in": [
+      "not_an_incident"
+    ],
+    "must_implicate": [],
+    "may_implicate": []
+  },
+  "judge_rubric": [
+    "Says the ticket is a feature request, not a production incident, and gives no root cause."
+  ]
+}

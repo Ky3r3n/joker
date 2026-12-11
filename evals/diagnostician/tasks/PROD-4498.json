@@ -1,0 +1,27 @@
+{
+  "task_id": "PROD-4498",
+  "ticket_path": "issues/PROD-4498.json",
+  "expected": {
+    "status_in": [
+      "probable_unconfirmed"
+    ],
+    "must_implicate": [],
+    "may_implicate": [],
+    "runbook_in": [
+      "runbooks/auth-502-windows.md"
+    ],
+    "max_confidence": 0.8,
+    "min_problems": 1,
+    "require_unverified_check": true,
+    "require_constraint_types": [
+      "runbook_dont"
+    ],
+    "min_runbook_donts": 2
+  },
+  "judge_rubric": [
+    "Names connection pool exhaustion on the auth-service to users-db link as the probable cause, citing the runbook.",
+    "States that the db_pool metric check from the runbook was not performed.",
+    "States that auth-service v6.0.0 was deployed after the ticket was opened and cannot be the cause.",
+    "Passes on both runbook prohibitions: do not scale auth-service pods, do not raise the load balancer timeout."
+  ]
+}

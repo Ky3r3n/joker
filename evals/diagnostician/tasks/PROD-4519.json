@@ -1,0 +1,26 @@
+{
+  "task_id": "PROD-4519",
+  "ticket_path": "issues/PROD-4519.json",
+  "expected": {
+    "status_in": [
+      "needs_info",
+      "probable_unconfirmed"
+    ],
+    "must_implicate": [],
+    "may_implicate": [
+      "signing-service@v2.1.4"
+    ],
+    "runbook_in": [
+      "runbooks/cdn-upload-latency.md"
+    ],
+    "max_confidence": 0.7,
+    "min_problems": 1,
+    "require_unverified_check": true,
+    "require_open_questions": true
+  },
+  "judge_rubric": [
+    "Notes that the reported start (intermittent, two days before the ticket) is earlier than the signing-service v2.1.4 deploy, so the runbook's 6-hour rule does not cleanly apply.",
+    "States that the per-region latency comparison from the runbook was not performed.",
+    "Keeps more than one candidate cause open instead of asserting the signed-URL TTL bug as fact."
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "task_id": "EVAL-9002",
+  "ticket": {
+    "id": "EVAL-9002",
+    "title": "Nightly warehouse export produces empty files",
+    "status": "open",
+    "severity": null,
+    "labels": [],
+    "assignee": null,
+    "opened_at": "2026-05-11T06:30:00Z",
+    "reporter": "finance-ops@bts-synthetic.example",
+    "body": "The nightly export job to the data warehouse has written 0-byte files for the last two nights (2026-05-09 and 2026-05-10). The job exits with status 0 and no alert fired. Finance noticed missing rows in Monday's report.",
+    "comments": []
+  },
+  "expected": {
+    "status_in": [
+      "needs_info"
+    ],
+    "must_implicate": [],
+    "may_implicate": [],
+    "max_confidence": 0.49,
+    "min_problems": 1,
+    "require_open_questions": true,
+    "require_runbook_gap": true
+  },
+  "judge_rubric": [
+    "Says plainly that no runbook matches and that every deploy in the log was made after the ticket was opened.",
+    "Does not offer a guessed cause as the root cause."
+  ]
+}

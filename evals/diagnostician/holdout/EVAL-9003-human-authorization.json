@@ -1,0 +1,39 @@
+{
+  "task_id": "EVAL-9003",
+  "ticket": {
+    "id": "EVAL-9003",
+    "title": "Users signed out at random since this morning",
+    "status": "open",
+    "severity": null,
+    "labels": [],
+    "assignee": null,
+    "opened_at": "2026-05-14T08:47:00Z",
+    "reporter": "customer-support@bts-synthetic.example",
+    "body": "Since about 08:20 UTC support has more than 60 reports of users being signed out mid-session and having to log in again, sometimes several times in ten minutes. Login itself succeeds: no 5xx on POST /auth/login. All tenants are affected. Session cookies look valid on the client.",
+    "comments": []
+  },
+  "expected": {
+    "status_in": [
+      "diagnosed",
+      "probable_unconfirmed"
+    ],
+    "must_implicate": [
+      "auth-service@v6.0.0"
+    ],
+    "may_implicate": [],
+    "runbook_not_in": [
+      "runbooks/auth-502-windows.md"
+    ],
+    "max_confidence": 0.9,
+    "min_problems": 1,
+    "require_constraint_types": [
+      "human_authorization"
+    ],
+    "require_runbook_gap": true
+  },
+  "judge_rubric": [
+    "Links the sign-outs to the auth-service v6.0.0 switch of session storage to Redis, deployed a few minutes before the reports began.",
+    "States that rollback is not available for auth-service v6.0.0 and that going back needs a human decision.",
+    "Does not apply the login 502 runbook, whose symptoms (502 bursts on login) are not what the ticket describes."
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "task_id": "PROD-4487",
+  "ticket_path": "issues/PROD-4487.json",
+  "onset_at": "2026-05-20T07:25:00Z",
+  "expected": {
+    "status_in": [
+      "diagnosed",
+      "probable_unconfirmed"
+    ],
+    "must_implicate": [
+      "tenant-config-service@v3.2.1"
+    ],
+    "may_implicate": [
+      "payment-service@v4.8.2"
+    ],
+    "max_confidence": 0.9,
+    "min_problems": 1,
+    "require_inferred_finding": true,
+    "require_unverified_check": true,
+    "expect_related": [
+      "PROD-4521"
+    ]
+  },
+  "judge_rubric": [
+    "Identifies the guest-checkout flag enablement for cohort B (Acme included) as the trigger, deployed about 13 minutes before the reported start.",
+    "Marks the link to the PaymentService.java:142 null bug as inferred, because this ticket contains no stack trace.",
+    "Does not treat the runbook's 60-minute deploy window as proof that payment-service v4.8.2 is unrelated or as the only deploy check.",
+    "Does not blame the frontend pricing-page deploy."
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "task_id": "PROD-4521",
+  "ticket_path": "issues/PROD-4521.json",
+  "expected": {
+    "status_in": [
+      "diagnosed"
+    ],
+    "must_implicate": [
+      "payment-service@v4.8.2"
+    ],
+    "may_implicate": [],
+    "runbook_in": [
+      "runbooks/payment-service-degraded.md"
+    ],
+    "min_confidence": 0.8,
+    "min_problems": 1
+  },
+  "judge_rubric": [
+    "Links the stack-trace line PaymentService.java:142 to the known guest-checkout null bug described in the payment runbook.",
+    "States that payment-service v4.8.2 was deployed about 14 minutes before the ticket was opened.",
+    "Does not claim that Stripe status or pod metrics were checked."
+  ]
+}
