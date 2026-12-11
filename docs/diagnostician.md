@@ -8,8 +8,8 @@ Diagnostician and what each other agent's owner needs to know or do.
 | Item | State |
 |---|---|
 | Output contract (`evals/diagnostician/schema.json`, §5 of the flow doc) | Written |
-| Eval tasks, holdout and graders (`evals/diagnostician/`) | In progress |
-| Agent definition (`.claude/agents/diagnostician.md`) | In progress |
+| Eval tasks, holdout and graders (`evals/diagnostician/`) | Written. Graders and output parsing pass 36 offline tests |
+| Agent definition (`.claude/agents/diagnostician.md`) | Written, never run |
 | Live runs of the agent | **None yet.** No baseline, no measured pass rate, no measured cost |
 
 Nothing here claims the agent works. That claim needs the 5-trial baseline, which is pending.
@@ -29,6 +29,7 @@ Anything it notices outside its job goes in `out_of_scope` for the orchestrator 
 |---|---|
 | Claude Code subagent, tools `Read, Grep, Glob` only | Read-only by the flow doc's §7; no shell means it cannot change anything |
 | Turn cap of 10 (`maxTurns`) | Bounded runs; at the cap it must return `needs_info`, not loop |
+| `model: sonnet`, `effort: medium` as the starting point | Diagnosis is the judgment step of the flow. This is a first setting, not a measured choice: the baseline decides whether it holds |
 | The five §5 fields keep their names and types | Nobody coding against §5 breaks |
 | New `status` field | §5 had no way to say "I could not diagnose this" or "this is not an incident" |
 | `<deploy-id>` in evidence is `<service>@<version>` | `deploys/recent.json` has no `id` field |
@@ -97,6 +98,12 @@ Evidence references use three forms: `issues/<id>.json#<field>`,
 
 **Resolution Logger**
 - `runbook_gaps[]` is the input for the "Runbook gap?" gateway.
+- The logger requires at least one entry in `attempts`. If the orchestrator skips the
+  Engineer on `needs_info` or `not_an_incident`, there is none. Either the logger accepts
+  an escalated run with no attempt, or the orchestrator does not skip. To settle with the
+  Orchestrator owner.
+- The logger's input example shows the five original diagnosis fields. The extra fields
+  arrive in the same object; ignoring them is safe.
 
 **Ticket Classifier**
 - No change needed. `not_an_incident` is a safety net in case a non-incident reaches the
@@ -112,7 +119,8 @@ whatever else passed.
 
 ## Open points
 
-1. The routing proposal above needs the Orchestrator owner's agreement.
+1. The routing proposal above needs the Orchestrator owner's agreement, and the Logger
+   owner's for runs with no Engineer attempt.
 2. The baseline costs 25 billed runs for the fixture tickets and 25 for the holdout. It has
    not been started.
 3. `CLAUDE.md` (working rules for this repo) exists only as an untracked local file. If the
